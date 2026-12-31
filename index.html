@@ -7,7 +7,7 @@
 body:not(.authenticated) .layout{display:none!important}#authScreen{min-height:calc(100vh - 100px);display:flex;align-items:center;justify-content:center;padding:24px}body.authenticated #authScreen{display:none!important}.auth-card{width:min(440px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}.auth-card h1{font-size:22px;margin-bottom:8px}.auth-field{display:grid;gap:6px;margin:12px 0}.auth-field input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:#0b1425;color:var(--txt)}.auth-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.auth-message{font-size:12px;line-height:1.5;color:var(--muted);min-height:18px;margin-top:10px}.auth-user{font-size:11px;color:var(--muted);padding:5px 9px;border:1px solid var(--line);border-radius:20px}
 </style></head><body>
 <header><div class="logo">BOX<span>PHONE</span> FARM <span class="pill">500 VIRTUAL</span></div><div class="tools"><span class="auth-user" id="authUser"></span><button id="authLogout" class="hidden" type="button">Đăng xuất</button></div></header><div class="copyright-bar">Bản quyền thuộc về TRƯƠNG ĐANG HUY</div>
-<section id="authScreen"><div class="auth-card"><h1 id="authTitle">Đăng nhập BOX PHONE FARM</h1><p class="notice">Đăng nhập để truy cập bảng điều khiển.</p><form id="authForm"><div class="auth-field"><label>Email</label><input id="authEmail" type="text" autocomplete="username" required placeholder="Email hoặc tên đăng nhập"></div><div class="auth-field"><label>Mật khẩu</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="Tối thiểu 6 ký tự"></div><div class="auth-actions"><button class="primary" type="submit" id="authSubmit">Đăng nhập</button><button type="button" id="authToggle">Tạo tài khoản</button><button type="button" id="authReset">Quên mật khẩu?</button></div></form><div class="auth-message" id="authMessage" role="status"></div></div></section>
+<section id="authScreen"><div class="auth-card"><h1 id="authTitle">Đăng nhập BOX PHONE FARM</h1><p class="notice">Đăng nhập để truy cập bảng điều khiển.</p><form id="authForm"><div class="auth-field"><label>Email</label><input id="authEmail" type="text" autocomplete="username" required placeholder="Email hoặc tên đăng nhập"></div><div class="auth-field"><label>Mật khẩu</label><input id="authPassword" type="password" autocomplete="current-password" minlength="1" required placeholder="Mật khẩu"></div><div class="auth-actions"><button class="primary" type="submit" id="authSubmit">Đăng nhập</button><button type="button" id="authToggle">Tạo tài khoản</button><button type="button" id="authReset">Quên mật khẩu?</button></div></form><div class="auth-message" id="authMessage" role="status"></div></div></section>
 
 <div class="layout"><aside><div class="nav active" data-page="dashboard">▦ Tổng quan</div><div class="nav" data-page="devices">▣ Thiết bị ảo</div><div class="nav" data-page="logs">◷ Nhật ký</div><div class="nav" data-page="guide">✦ AI & hướng dẫn</div></aside>
 <main>
@@ -51,7 +51,33 @@ setInterval(refreshMetrics,5000);
  function session(u){document.body.classList.toggle("authenticated",!!u);$("authLogout").classList.toggle("hidden",!u);$("authUser").textContent=u?u.email:"";if(u)$("authScreen").setAttribute("aria-hidden","true");else $("authScreen").removeAttribute("aria-hidden")}
  function setMode(m){mode=m;$("authTitle").textContent=m==="login"?"Đăng nhập BOX PHONE FARM":"Đăng ký tài khoản BOX PHONE FARM";$("authSubmit").textContent=m==="login"?"Đăng nhập":"Đăng ký";$("authToggle").textContent=m==="login"?"Tạo tài khoản":"Quay lại đăng nhập";$("authPassword").value="";msg(m==="register"?"Nhập email và mật khẩu ít nhất 8 ký tự để tạo tài khoản demo.":"")}
  $("authToggle").onclick=()=>setMode(mode==="login"?"register":"login");
- $("authForm").onsubmit=e=>{e.preventDefault();let email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value;if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){msg("Vui lòng nhập địa chỉ email hợp lệ.");return}if(password.length<8){msg("Mật khẩu cần ít nhất 8 ký tự.");return}let a=users(),u=a.find(x=>x.email===email);if(mode==="register"){if(u){msg("Email đã tồn tại. Hãy đăng nhập.");return}a.push({email,password});localStorage.setItem(UK,JSON.stringify(a));localStorage.setItem(SK,email);session({email});msg("Đăng ký demo thành công!")}else{if(!u||u.password!==password){msg("Email hoặc mật khẩu không đúng.");return}localStorage.setItem(SK,email);session(u);msg("Đăng nhập demo thành công.")}};
+ $("authForm").onsubmit=e=>{
+   e.preventDefault();
+   const email=$("authEmail").value.trim().toLowerCase();
+   const password=$("authPassword").value;
+   if(!email||!password){msg("Vui lòng nhập đầy đủ tài khoản và mật khẩu.");return}
+   if(mode==="login"&&email==="admin"&&password==="123456"){
+     localStorage.setItem(SK,"admin");
+     session({email:"admin"});
+     msg("Đăng nhập demo quản trị thành công.");
+     return;
+   }
+   if(password.length<6){msg("Mật khẩu cần ít nhất 6 ký tự.");return}
+   const a=users(),u=a.find(x=>x.email===email);
+   if(mode==="register"){
+     if(u){msg("Tài khoản đã tồn tại. Hãy đăng nhập.");return}
+     a.push({email,password});
+     localStorage.setItem(UK,JSON.stringify(a));
+     localStorage.setItem(SK,email);
+     session({email});
+     msg("Đăng ký demo thành công!");
+   }else{
+     if(!u||u.password!==password){msg("Tài khoản hoặc mật khẩu không đúng. Nếu chưa có tài khoản, hãy bấm Tạo tài khoản.");return}
+     localStorage.setItem(SK,email);
+     session(u);
+     msg("Đăng nhập demo thành công.");
+   }
+ };
  $("authReset").onclick=()=>msg("Bản demo chưa hỗ trợ khôi phục mật khẩu qua email.");
  $("authLogout").onclick=()=>{localStorage.removeItem(SK);session(null);setMode("login");msg("Đã đăng xuất.")};
  let email=localStorage.getItem(SK),u=users().find(x=>x.email===email);session(u||null);
