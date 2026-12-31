@@ -43,4 +43,17 @@ function resetData(){if(confirm('Khôi phục lại 500 thiết bị mẫu?')){d
 function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='boxphonefarm-backup.json';a.click();URL.revokeObjectURL(a.href)}
 init();
 setInterval(refreshMetrics,5000);
-</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./supabase-config.js?v=demo-local-2"></script><script src="./auth.js?v=demo-local-2"></script></body></html>
+</script><script>
+(function(){
+ const $=id=>document.getElementById(id),UK="bpf_demo_users_v1",SK="bpf_demo_session_v1";let mode="login";
+ const users=()=>{try{return JSON.parse(localStorage.getItem(UK)||"[]")}catch{return []}};
+ const msg=s=>$("authMessage").textContent=s;
+ function session(u){document.body.classList.toggle("authenticated",!!u);$("authLogout").classList.toggle("hidden",!u);$("authUser").textContent=u?u.email:"";if(u)$("authScreen").setAttribute("aria-hidden","true");else $("authScreen").removeAttribute("aria-hidden")}
+ function setMode(m){mode=m;$("authTitle").textContent=m==="login"?"Đăng nhập BOX PHONE FARM":"Đăng ký tài khoản BOX PHONE FARM";$("authSubmit").textContent=m==="login"?"Đăng nhập":"Đăng ký";$("authToggle").textContent=m==="login"?"Tạo tài khoản":"Quay lại đăng nhập";$("authPassword").value="";msg(m==="register"?"Nhập email và mật khẩu ít nhất 8 ký tự để tạo tài khoản demo.":"")}
+ $("authToggle").onclick=()=>setMode(mode==="login"?"register":"login");
+ $("authForm").onsubmit=e=>{e.preventDefault();let email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value;if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){msg("Vui lòng nhập địa chỉ email hợp lệ.");return}if(password.length<8){msg("Mật khẩu cần ít nhất 8 ký tự.");return}let a=users(),u=a.find(x=>x.email===email);if(mode==="register"){if(u){msg("Email đã tồn tại. Hãy đăng nhập.");return}a.push({email,password});localStorage.setItem(UK,JSON.stringify(a));localStorage.setItem(SK,email);session({email});msg("Đăng ký demo thành công!")}else{if(!u||u.password!==password){msg("Email hoặc mật khẩu không đúng.");return}localStorage.setItem(SK,email);session(u);msg("Đăng nhập demo thành công.")}};
+ $("authReset").onclick=()=>msg("Bản demo chưa hỗ trợ khôi phục mật khẩu qua email.");
+ $("authLogout").onclick=()=>{localStorage.removeItem(SK);session(null);setMode("login");msg("Đã đăng xuất.")};
+ let email=localStorage.getItem(SK),u=users().find(x=>x.email===email);session(u||null);
+})();
+</script></body></html>
