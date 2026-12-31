@@ -43,4 +43,4 @@ function resetData(){if(confirm('Khôi phục lại 500 thiết bị mẫu?')){d
 function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='boxphonefarm-backup.json';a.click();URL.revokeObjectURL(a.href)}
 init();
 setInterval(refreshMetrics,5000);
-</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./supabase-config.js"></script><script src="./auth.js"></script></body></html>
+</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./supabase-config.js?v=demo-local-2"></script><script src="./auth.js?v=demo-local-2"></script></body></html>
