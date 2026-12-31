@@ -45,7 +45,9 @@ function clearLogs(){if(confirm('Xoá nhật ký?')){data.logs=[];save();render(
 function resetData(){if(confirm('Khôi phục lại 500 thiết bị mẫu?')){data={devices:Array.from({length:500},(_,i)=>make(i+1)),logs:[]};log('SYSTEM','Khôi phục 500 thiết bị mẫu');save();render();toast('Đã khôi phục')}}
 function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='boxphonefarm-backup.json';a.click();URL.revokeObjectURL(a.href)}
 init();
+updateServerPanel();
 setInterval(refreshMetrics,5000);
+setInterval(updateServerPanel,3000);
 </script><script>
 (function(){
  const $=id=>document.getElementById(id),UK="bpf_demo_users_v1",SK="bpf_demo_session_v1";let mode="login";
