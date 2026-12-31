@@ -49,8 +49,8 @@ setInterval(refreshMetrics,5000);
  const users=()=>{try{return JSON.parse(localStorage.getItem(UK)||"[]")}catch{return []}};
  const msg=s=>$("authMessage").textContent=s;
  function session(u){document.body.classList.toggle("authenticated",!!u);$("authLogout").classList.toggle("hidden",!u);$("authUser").textContent=u?u.email:"";if(u)$("authScreen").setAttribute("aria-hidden","true");else $("authScreen").removeAttribute("aria-hidden")}
- function setMode(m){mode=m;$("authTitle").textContent=m==="login"?"Đăng nhập BOX PHONE FARM":"Đăng ký tài khoản BOX PHONE FARM";$("authSubmit").textContent=m==="login"?"Đăng nhập":"Đăng ký";$("authToggle").textContent=m==="login"?"Tạo tài khoản":"Quay lại đăng nhập";$("authPassword").value="";msg(m==="register"?"Nhập email và mật khẩu ít nhất 8 ký tự để tạo tài khoản demo.":"")}
- $("authToggle").onclick=()=>setMode(mode==="login"?"register":"login");
+ function updatePasswordField(){const field=$("authPassword").parentElement;const admin=mode==="login"&&$("authEmail").value.trim().toLowerCase()==="admin";field.style.display=admin?"none":"";$("authPassword").required=mode==="register"||!admin;}\n function setMode(m){mode=m;updatePasswordField();$("authTitle").textContent=m==="login"?"Đăng nhập BOX PHONE FARM":"Đăng ký tài khoản BOX PHONE FARM";$("authSubmit").textContent=m==="login"?"Đăng nhập":"Đăng ký";$("authToggle").textContent=m==="login"?"Tạo tài khoản":"Quay lại đăng nhập";$("authPassword").value="";msg(m==="register"?"Nhập email và mật khẩu ít nhất 8 ký tự để tạo tài khoản demo.":"")}
+ $("authToggle").onclick=()=>setMode(mode==="login"?"register":"login");\n $("authEmail").addEventListener("input",updatePasswordField);
  $("authForm").onsubmit=e=>{
    e.preventDefault();
    const email=$("authEmail").value.trim().toLowerCase();
