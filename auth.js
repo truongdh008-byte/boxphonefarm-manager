@@ -1,73 +1,53 @@
 (function(){
   const $=id=>document.getElementById(id);
-  let client=null,mode="login";
-  const configured=window.BPF_SUPABASE_URL && window.BPF_SUPABASE_ANON_KEY &&
-    !window.BPF_SUPABASE_URL.includes("PASTE_") && !window.BPF_SUPABASE_ANON_KEY.includes("PASTE_");
+  const USERS_KEY="bpf_demo_users_v1",SESSION_KEY="bpf_demo_session_v1";
+  let mode="login";
+  function users(){try{const x=JSON.parse(localStorage.getItem(USERS_KEY)||"[]");return Array.isArray(x)?x:[]}catch{return []}}
   function message(s){$("authMessage").textContent=s;}
   function setMode(next){
     mode=next;
-    $("authTitle").textContent=mode==="login"?"Đăng nhập BOX PHONE FARM":"Tạo tài khoản BOX PHONE FARM";
+    $("authTitle").textContent=mode==="login"?"Đăng nhập BOX PHONE FARM":"Đăng ký tài khoản BOX PHONE FARM";
     $("authSubmit").textContent=mode==="login"?"Đăng nhập":"Đăng ký";
     $("authToggle").textContent=mode==="login"?"Tạo tài khoản":"Quay lại đăng nhập";
     $("authPassword").autocomplete=mode==="login"?"current-password":"new-password";
-    message("");
+    $("authPassword").value="";
+    message(mode==="register"?"Tạo tài khoản demo bằng email và mật khẩu.":"");
   }
-  function showSession(session){
-    const user=session&&session.user;
+  function showSession(user){
     document.body.classList.toggle("authenticated",!!user);
     $("authLogout").classList.toggle("hidden",!user);
     $("authUser").textContent=user?(user.email||"Đã đăng nhập"):"";
-    if(user){
-      $("authScreen").setAttribute("aria-hidden","true");
-      $("authUser").title="Tài khoản đã xác thực";
-    }else{
-      $("authScreen").removeAttribute("aria-hidden");
-    }
+    if(user){$("authScreen").setAttribute("aria-hidden","true");$("authUser").title="Phiên đăng nhập demo";}
+    else $("authScreen").removeAttribute("aria-hidden");
   }
-  async function start(){
-    if(!window.supabase||!configured){
-      showSession(null);
-      message("Chưa cấu hình Supabase. Hãy điền Project URL và publishable/anon key trong supabase-config.js, sau đó chạy SQL trong supabase/schema.sql.");
-      $("authSubmit").disabled=true;
-      $("authToggle").disabled=true;
-      $("authReset").disabled=true;
-      return;
-    }
-    client=window.supabase.createClient(window.BPF_SUPABASE_URL,window.BPF_SUPABASE_ANON_KEY);
-    const {data:{session},error}=await client.auth.getSession();
-    if(error) message(error.message);
-    showSession(session);
-    client.auth.onAuthStateChange((_event,newSession)=>showSession(newSession));
+  function currentUser(){
+    try{const email=localStorage.getItem(SESSION_KEY);return email?users().find(u=>u.email===email)||null:null}catch{return null}
   }
   $("authToggle").addEventListener("click",()=>setMode(mode==="login"?"register":"login"));
-  $("authForm").addEventListener("submit",async e=>{
-    e.preventDefault(); if(!client)return;
-    const email=$("authEmail").value.trim(),password=$("authPassword").value;
-    $("authSubmit").disabled=true;message("Đang xử lý...");
-    try{
-      if(mode==="register"){
-        const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
-        if(error)throw error;
-        if(data.session)showSession(data.session);
-        else message("Đăng ký thành công. Hãy mở email để xác minh tài khoản trước khi đăng nhập.");
-      }else{
-        const {data,error}=await client.auth.signInWithPassword({email,password});
-        if(error)throw error;
-        showSession(data.session);message("Đăng nhập thành công.");
-      }
-    }catch(err){message(err.message||"Có lỗi xảy ra.");}
-    finally{$("authSubmit").disabled=false;}
+  $("authForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value;
+    if(password.length<8){message("Mật khẩu cần ít nhất 8 ký tự.");return;}
+    const list=users(),existing=list.find(u=>u.email===email);
+    if(mode==="register"){
+      if(existing){message("Email này đã được đăng ký. Hãy đăng nhập.");return;}
+      list.push({email,password,createdAt:new Date().toISOString()});
+      localStorage.setItem(USERS_KEY,JSON.stringify(list));
+      localStorage.setItem(SESSION_KEY,email);
+      showSession({email});
+      message("Đăng ký demo thành công! Đang mở bảng điều khiển.");
+    }else{
+      if(!existing||existing.password!==password){message("Email hoặc mật khẩu không đúng.");return;}
+      localStorage.setItem(SESSION_KEY,email);
+      showSession(existing);
+      message("Đăng nhập demo thành công.");
+    }
   });
-  $("authReset").addEventListener("click",async()=>{
-    if(!client)return;
-    const email=$("authEmail").value.trim();
-    if(!email){message("Nhập email trước để nhận liên kết đặt lại mật khẩu.");return;}
-    try{const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;message("Đã gửi liên kết đặt lại mật khẩu. Kiểm tra hộp thư email.");}
-    catch(err){message(err.message||"Không gửi được email.");}
+  $("authReset").addEventListener("click",()=>{
+    message("Bản demo chưa hỗ trợ gửi email đặt lại mật khẩu. Hãy đăng ký tài khoản demo mới bằng email khác hoặc xoá dữ liệu website để làm lại.");
   });
-  $("authLogout").addEventListener("click",async()=>{
-    if(!client)return;const {error}=await client.auth.signOut();
-    if(error)message(error.message);else message("Đã đăng xuất.");
+  $("authLogout").addEventListener("click",()=>{
+    localStorage.removeItem(SESSION_KEY);showSession(null);setMode("login");message("Đã đăng xuất khỏi bản demo.");
   });
-  start();
+  showSession(currentUser());
 })();
